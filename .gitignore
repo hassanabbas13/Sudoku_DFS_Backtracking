@@ -1,0 +1,12 @@
+# Whitelist approach: ignore everything by default...
+*
+
+# ...then allow only the source files that belong in the repo.
+!.gitignore
+!README.md
+!sudoku_visualizer.html
+!sudoku_dfs.cpp
+!sudoku_dfs_animated.cpp
+!sudoku6x6_animated.cpp
+!sudoku_interactive.cpp
+!sudoku_dfs_explanation.md

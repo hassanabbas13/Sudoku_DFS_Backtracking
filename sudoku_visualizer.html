@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku DFS & Backtracking Visualizer</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0e1a;
+            --bg2: #111827;
+            --card: #1a2035;
+            --accent: #6366f1;
+            --accent-g: rgba(99, 102, 241, 0.3);
+            --green: #22c55e;
+            --green-g: rgba(34, 197, 94, 0.3);
+            --red: #ef4444;
+            --red-g: rgba(239, 68, 68, 0.3);
+            --yellow: #facc15;
+            --orange: #f97316;
+            --blue: #3b82f6;
+            --text: #f1f5f9;
+            --text2: #94a3b8;
+            --border: #2d3748;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px;
+            left: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -200px;
+            right: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 20px 10px;
+        }
+
+        header h1 {
+            font-size: 2.1rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6366f1, #a78bfa, #22c55e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text2);
+            margin-top: 6px;
+            font-size: 0.95rem;
+        }
+
+        /* MODE TABS */
+        .mode-tabs {
+            display: flex;
+            gap: 0;
+            margin: 16px 0 6px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .mode-tab {
+            padding: 10px 28px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: var(--card);
+            color: var(--text2);
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s;
+            letter-spacing: 0.3px;
+        }
+
+        .mode-tab:hover {
+            color: var(--text);
+        }
+
+        .mode-tab.active {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            box-shadow: 0 0 20px var(--accent-g);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 10px 20px;
+        }
+
+        .controls select,
+        .controls button {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 16px;
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .controls select:hover,
+        .controls button:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px var(--accent-g);
+        }
+
+        .controls button.primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            font-weight: 700;
+            padding: 8px 22px;
+        }
+
+        .controls button.primary:hover {
+            box-shadow: 0 0 20px var(--accent-g);
+            transform: translateY(-1px);
+        }
+
+        .controls button.danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border: none;
+            font-weight: 600;
+        }
+
+        .controls button.success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            font-weight: 600;
+            color: white;
+        }
+
+        .controls button.success:hover {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .controls button.warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border: none;
+            font-weight: 600;
+            color: white;
+        }
+
+        .controls button.warning:hover {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .speed-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text2);
+            font-size: 0.85rem;
+        }
+
+        .speed-ctrl input[type=range] {
+            width: 90px;
+            accent-color: var(--accent);
+        }
+
+        .main {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 10px 20px 40px;
+            width: 100%;
+            max-width: 1100px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* GRID */
+        .grid-wrap {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        #grid {
+            display: grid;
+            gap: 2px;
+            border: 3px solid var(--accent);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .cell {
+            width: 54px;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.35rem;
+            font-weight: 700;
+            background: var(--bg2);
+            color: var(--text);
+            cursor: default;
+            transition: all 0.25s;
+            position: relative;
+            user-select: none;
+        }
+
+        .cell.clickable {
+            cursor: pointer;
+        }
+
+        .cell.clickable:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .cell.given {
+            color: var(--text2);
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .cell.current {
+            background: rgba(99, 102, 241, 0.25);
+            box-shadow: inset 0 0 15px var(--accent-g);
+            color: #a5b4fc;
+            animation: pulse .8s ease-in-out infinite alternate;
+        }
+
+        .cell.placed,
+        .cell.correct {
+            background: rgba(34, 197, 94, 0.2);
+            box-shadow: inset 0 0 12px var(--green-g);
+            color: var(--green);
+        }
+
+        .cell.correct {
+            animation: pop .3s ease;
+        }
+
+        .cell.backtrack,
+        .cell.wrong,
+        .cell.backtrack-hl {
+            background: rgba(239, 68, 68, 0.25);
+            box-shadow: inset 0 0 15px var(--red-g);
+            color: var(--red);
+            animation: shake .4s ease;
+        }
+
+        .cell.deadend {
+            background: rgba(249, 115, 22, 0.25);
+            box-shadow: inset 0 0 15px rgba(249, 115, 22, 0.35);
+            color: var(--orange);
+            animation: shake .5s ease;
+        }
+
+        .cell.solved {
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--green);
+        }
+
+        .cell.br {
+            border-right: 2px solid var(--accent);
+        }
+
+        .cell.bb {
+            border-bottom: 2px solid var(--accent);
+        }
+
+        @keyframes pulse {
+            from {
+                box-shadow: inset 0 0 10px var(--accent-g)
+            }
+
+            to {
+                box-shadow: inset 0 0 25px var(--accent-g)
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            20% {
+                transform: translateX(-4px)
+            }
+
+            40% {
+                transform: translateX(4px)
+            }
+
+            60% {
+                transform: translateX(-2px)
+            }
+
+            80% {
+                transform: translateX(2px)
+            }
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.15)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        /* NUMBER PAD */
+        .numpad {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 14px;
+            max-width: 340px;
+        }
+
+        .numpad button {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: var(--bg2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .numpad button:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-g);
+        }
+
+        .numpad button.empty-btn {
+            background: var(--card);
+            color: var(--red);
+        }
+
+        .numpad button.hint-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            font-size: 0.9rem;
+            margin-top: 4px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* PANEL */
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            min-width: 300px;
+            max-width: 380px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel h3 {
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.4);
+            font-size: 0.85rem;
+        }
+
+        .stat-row .l {
+            color: var(--text2);
+        }
+
+        .stat-row .v {
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-row .v.g {
+            color: var(--green);
+        }
+
+        .stat-row .v.r {
+            color: var(--red);
+        }
+
+        .stat-row .v.b {
+            color: #60a5fa;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .status-badge.forward {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-badge.backtrack {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .status-badge.solved {
+            background: rgba(250, 204, 21, 0.15);
+            color: var(--yellow);
+            border: 1px solid rgba(250, 204, 21, 0.3);
+            animation: glow 1s ease-in-out infinite alternate;
+        }
+
+        .status-badge.idle {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 5px rgba(250, 204, 21, 0.2)
+            }
+
+            to {
+                box-shadow: 0 0 20px rgba(250, 204, 21, 0.4)
+            }
+        }
+
+        .msg-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            min-height: 80px;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        .msg-box .mc {
+            margin-top: 4px;
+        }
+
+        .msg-box .mc.green {
+            color: var(--green);
+        }
+
+        .msg-box .mc.red {
+            color: var(--red);
+        }
+
+        .msg-box .mc.orange {
+            color: var(--orange);
+        }
+
+        .msg-box .mc.yellow {
+            color: var(--yellow);
+        }
+
+        .msg-box .mc.blue {
+            color: var(--blue);
+        }
+
+        .log-box {
+            margin-top: 12px;
+            max-height: 180px;
+            overflow-y: auto;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            line-height: 1.7;
+            color: var(--text2);
+        }
+
+        .log-box .lf {
+            color: var(--green);
+        }
+
+        .log-box .lb {
+            color: var(--red);
+        }
+
+        .log-box .lw {
+            color: var(--orange);
+        }
+
+        .log-box .lh {
+            color: #a78bfa;
+        }
+
+        .legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin: 10px 0 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            color: var(--text2);
+        }
+
+        .legend-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 4px;
+        }
+
+        .legend-dot.blue {
+            background: rgba(99, 102, 241, 0.5);
+            border: 1px solid var(--accent);
+        }
+
+        .legend-dot.green {
+            background: rgba(34, 197, 94, 0.4);
+            border: 1px solid var(--green);
+        }
+
+        .legend-dot.red {
+            background: rgba(239, 68, 68, 0.4);
+            border: 1px solid var(--red);
+        }
+
+        .legend-dot.gray {
+            background: rgba(148, 163, 184, 0.3);
+            border: 1px solid var(--text2);
+        }
+
+        .legend-dot.orange {
+            background: rgba(249, 115, 22, 0.4);
+            border: 1px solid var(--orange);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Sudoku DFS & Backtracking Visualizer</h1>
+        <p>Watch, interact, or play Sudoku exactly how you want</p>
+    </header>
+
+    <!-- MODE TABS -->
+    <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="auto" onclick="switchMode('auto')">🎬 Auto Visualizer</button>
+        <button class="mode-tab" data-mode="interactive" onclick="switchMode('interactive')">🎮 Interactive
+            Tutor</button>
+        <button class="mode-tab" data-mode="free" onclick="switchMode('free')">🎯 Free Play</button>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+        <select id="sel-size">
+            <!-- options generated by JS -->
+        </select>
+
+        <!-- Auto mode controls -->
+        <button class="primary" id="btn-play" onclick="autoPlay()">▶ Play</button>
+        <button id="btn-step-auto" onclick="autoStep()">⏭ Step</button>
+        <button class="primary" onclick="shuffleGrid()">🔀 Shuffle Grid</button>
+        <button class="danger" onclick="resetBoard()">↺ Reset</button>
+        <button class="success" id="btn-save" onclick="saveGrid()">💾 Save Grid</button>
+        <button class="warning" id="btn-load" onclick="loadGrid()">📂 Load Grid</button>
+
+        <div class="speed-ctrl" id="speed-wrap">
+            <span>Speed:</span>
+            <input type="range" id="speed" min="1" max="10" value="5">
+            <span id="speed-lbl">5x</span>
+        </div>
+    </div>
+
+    <div class="main">
+        <div>
+            <div class="grid-wrap">
+                <div id="grid"></div>
+            </div>
+            <!-- Number pad (interactive & free mode) -->
+            <div class="numpad hidden" id="numpad"></div>
+        </div>
+
+        <div class="panel">
+            <h3>Algorithm Status</h3>
+            <!-- Auto mode status -->
+            <div id="auto-status"><span class="status-badge idle">Ready</span></div>
+            <!-- Interactive/Free mode message -->
+            <div class="msg-box hidden" id="msg-box">
+                <div class="mc" id="msg">Select a grid and start filling cells!</div>
+            </div>
+
+            <h3 style="margin-top:14px;">Statistics</h3>
+            <div>
+                <div class="stat-row"><span class="l">Current Cell</span><span class="v b" id="s-cell">—</span></div>
+                <div class="stat-row hidden" id="row-trying"><span class="l">Trying Number</span><span class="v"
+                        id="s-num">—</span></div>
+                <div class="stat-row"><span class="l">Total Steps</span><span class="v" id="s-steps">0</span></div>
+                <div class="stat-row" id="row-fwd"><span class="l" id="l-fwd">Forward Moves</span><span class="v g"
+                        id="s-fwd">0</span></div>
+                <div class="stat-row" id="row-bt"><span class="l" id="l-bt">Backtracks</span><span class="v r"
+                        id="s-bt">0</span></div>
+                <div class="stat-row hidden" id="row-wrong"><span class="l">Wrong Picks</span><span class="v r"
+                        id="s-wrong">0</span></div>
+                <div class="stat-row hidden" id="row-hints"><span class="l">Hints Used</span><span class="v"
+                        id="s-hints">0</span></div>
+            </div>
+
+            <h3 style="margin-top:14px;">Cell States</h3>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-dot blue"></div>Exploring
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot green"></div>Placed
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot red"></div>Backtrack/Wrong
+                </div>
+                <div class="legend-item" id="leg-deadend">
+                    <div class="legend-dot orange"></div>Dead End
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot gray"></div>Given
+                </div>
+            </div>
+
+            <h3 style="margin-top:14px;">Live Log</h3>
+            <div class="log-box" id="log-box"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA ====================
+        const PUZZLES = {
+            4: { board: [[0, 0, 4, 0], [4, 0, 0, 2], [1, 0, 0, 3], [0, 3, 0, 0]], br: 2, bc: 2 },
+            6: { board: [[1, 0, 3, 0, 0, 0], [4, 0, 6, 0, 0, 0], [0, 0, 0, 1, 0, 3], [0, 0, 0, 4, 0, 6], [0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], br: 2, bc: 3 },
+            8: { board: [[0, 0, 0, 4, 0, 0, 0, 8], [0, 0, 2, 0, 0, 6, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [0, 3, 0, 0, 5, 0, 0, 0], [0, 0, 0, 6, 0, 0, 4, 0], [0, 0, 0, 0, 0, 2, 0, 0], [0, 7, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0]], br: 2, bc: 4 },
+            9: { board: [[5, 3, 0, 0, 7, 0, 0, 0, 0], [6, 0, 0, 1, 9, 5, 0, 0, 0], [0, 9, 8, 0, 0, 0, 0, 6, 0], [8, 0, 0, 0, 6, 0, 0, 0, 3], [4, 0, 0, 8, 0, 3, 0, 0, 1], [7, 0, 0, 0, 2, 0, 0, 0, 6], [0, 6, 0, 0, 0, 0, 2, 8, 0], [0, 0, 0, 4, 1, 9, 0, 0, 5], [0, 0, 0, 0, 8, 0, 0, 7, 9]], br: 3, bc: 3 }
+        };
+
+        let mode = 'auto'; // 'auto', 'interactive', 'free'
+        let N, BR, BC, board, given;
+
+        // Auto mode state
+        let autoSteps = [], autoIdx = 0, playing = false, timer = null, autoFwd = 0, autoBt = 0;
+        // Interactive/Free mode state
+        let moveStack = [], curR = -1, curC = -1, iSolved = false, iStats = { moves: 0, correct: 0, wrong: 0, hints: 0, bt: 0 };
+        let solutionBoard = null;
+
+        // ==================== DOM ====================
+        const gridEl = document.getElementById('grid'), logBox = document.getElementById('log-box');
+        const numpadEl = document.getElementById('numpad'), msgBoxEl = document.getElementById('msg-box'), msgEl = document.getElementById('msg');
+        const autoStatusEl = document.getElementById('auto-status');
+        const speedSlider = document.getElementById('speed'), speedLbl = document.getElementById('speed-lbl');
+        speedSlider.addEventListener('input', () => speedLbl.textContent = speedSlider.value + 'x');
+        const saveBtn = document.getElementById('btn-save');
+        const loadBtn = document.getElementById('btn-load');
+
+        // ==================== CORE SUDOKU ====================
+        function isSafe(b, r, c, n) {
+            for (let d = 0; d < N; d++) { if (b[r][d] === n || b[d][c] === n) return false; }
+            const sr = r - r % BR, sc = c - c % BC;
+            for (let i = 0; i < BR; i++)for (let j = 0; j < BC; j++)if (b[sr + i][sc + j] === n) return false;
+            return true;
+        }
+        function canSolve(b) {
+            let r = -1, c = -1;
+            for (let i = 0; i < N && r === -1; i++)for (let j = 0; j < N; j++)if (b[i][j] === 0) { r = i; c = j; break; }
+            if (r === -1) return true;
+            for (let n = 1; n <= N; n++) { if (isSafe(b, r, c, n)) { b[r][c] = n; if (canSolve(b)) return true; b[r][c] = 0; } }
+            return false;
+        }
+        function findCorrect(b, r, c) {
+            for (let n = 1; n <= N; n++) {
+                if (isSafe(b, r, c, n)) { b[r][c] = n; const cp = b.map(x => [...x]); if (canSolve(cp)) { b[r][c] = 0; return n; } b[r][c] = 0; }
+            }
+            return -1;
+        }
+        function getConflict(b, r, c, n) {
+            for (let d = 0; d < N; d++) { if (b[r][d] === n) return `ROW CONFLICT: ${n} already in row ${r} at col ${d}`; if (b[d][c] === n) return `COL CONFLICT: ${n} already in col ${c} at row ${d}`; }
+            const sr = r - r % BR, sc = c - c % BC;
+            for (let i = 0; i < BR; i++)for (let j = 0; j < BC; j++)if (b[sr + i][sc + j] === n) return `BOX CONFLICT: ${n} in sub-grid at (${sr + i},${sc + j})`;
+            return '';
+        }
+
+        // ==================== GRID BUILD ====================
+        function buildGrid() {
+            gridEl.innerHTML = ''; gridEl.style.gridTemplateColumns = `repeat(${N},54px)`;
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) {
+                const cell = document.createElement('div'); cell.className = 'cell'; cell.id = `c-${r}-${c}`;
+                if (given.has(r * N + c)) cell.classList.add('given');
+                if ((c + 1) % BC === 0 && c < N - 1) cell.classList.add('br');
+                if ((r + 1) % BR === 0 && r < N - 1) cell.classList.add('bb');
+                cell.textContent = board[r][c] || ''; gridEl.appendChild(cell);
+
+                if (mode === 'free' && !given.has(r * N + c)) {
+                    cell.classList.add('clickable');
+                    cell.onclick = () => { if (!iSolved) handleFreeClick(r, c); };
+                }
+            }
+        }
+        function clearHighlights() { document.querySelectorAll('.cell').forEach(c => c.classList.remove('current', 'placed', 'backtrack', 'correct', 'wrong', 'deadend', 'backtrack-hl', 'solved')); }
+        function addLog(t, cls) { const d = document.createElement('div'); d.className = cls || ''; d.textContent = t; logBox.appendChild(d); logBox.scrollTop = logBox.scrollHeight; }
+
+        // ==================== FEATURES ====================
+        // Build a complete, valid solution grid filled in a random order,
+        // so every shuffle starts from a genuinely different solved board.
+        function generateSolvedBoard() {
+            const b = Array.from({ length: N }, () => Array(N).fill(0));
+            (function solve() {
+                let r = -1, c = -1;
+                for (let i = 0; i < N && r === -1; i++)for (let j = 0; j < N; j++)if (b[i][j] === 0) { r = i; c = j; break; }
+                if (r === -1) return true;
+                const nums = [];
+                for (let n = 1; n <= N; n++) nums.push(n);
+                for (let i = nums.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[nums[i], nums[j]] = [nums[j], nums[i]]; }
+                for (const n of nums) { if (isSafe(b, r, c, n)) { b[r][c] = n; if (solve()) return true; b[r][c] = 0; } }
+                return false;
+            })();
+            return b;
+        }
+        // Count solutions of a board, stopping early once `cap` is reached.
+        // A node budget guards against pathological blow-ups on near-empty boards:
+        // if the budget is hit we report `cap` ("not unique") so the caller keeps
+        // that clue. Worst case stays bounded, so the UI never freezes.
+        function countSolutions(b, cap, budget) {
+            let count = 0, nodes = 0;
+            (function solve() {
+                if (++nodes > budget) return true; // abort search — bounded time
+                let r = -1, c = -1;
+                for (let i = 0; i < N && r === -1; i++)for (let j = 0; j < N; j++)if (b[i][j] === 0) { r = i; c = j; break; }
+                if (r === -1) { count++; return count >= cap; }
+                for (let n = 1; n <= N; n++) { if (isSafe(b, r, c, n)) { b[r][c] = n; if (solve()) { b[r][c] = 0; return true; } b[r][c] = 0; } }
+                return false;
+            })();
+            return nodes > budget ? cap : count;
+        }
+        // Generate a fresh random puzzle: solve a random full grid, then remove
+        // as many cells as possible while keeping the solution unique. This gives
+        // a truly different clue layout every time (not just the same puzzle moved).
+        function generateRandomPuzzle() {
+            const puzzle = generateSolvedBoard();
+            const total = N * N;
+            const maxHoles = Math.round(total * 0.6); // remove up to ~60% of cells, then stop
+            const budget = 60000;                     // node cap per uniqueness check
+            let holes = 0;
+            const order = [...Array(total).keys()];
+            for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[order[i], order[j]] = [order[j], order[i]]; }
+            for (const idx of order) {
+                if (holes >= maxHoles) break;          // enough removed — keeps it fast
+                const r = Math.floor(idx / N), c = idx % N;
+                const saved = puzzle[r][c];
+                puzzle[r][c] = 0;
+                const test = puzzle.map(x => [...x]);
+                if (countSolutions(test, 2, budget) !== 1) puzzle[r][c] = saved; // restore to keep it unique
+                else holes++;
+            }
+            return puzzle;
+        }
+
+        function shuffleGrid() {
+            stopAuto();
+            board = generateRandomPuzzle();
+
+            given = new Set();
+            for (let i = 0; i < N; i++)for (let j = 0; j < N; j++)if (board[i][j] !== 0) given.add(i * N + j);
+            logBox.innerHTML = '';
+
+            if (mode === 'auto') initAuto();
+            else if (mode === 'interactive') initInteractive();
+            else initFreePlay();
+
+            addLog("🔀 New random puzzle generated!", "lh");
+        }
+
+        function updateLoadBtnState() {
+            if (localStorage.getItem('savedSudokuGrid')) {
+                loadBtn.style.opacity = '1'; loadBtn.disabled = false; loadBtn.style.cursor = 'pointer';
+            } else {
+                loadBtn.style.opacity = '0.5'; loadBtn.disabled = true; loadBtn.style.cursor = 'not-allowed';
+            }
+        }
+        function saveGrid() {
+            const data = JSON.stringify({ b: board, n: N, br: BR, bc: BC });
+            localStorage.setItem('savedSudokuGrid', data);
+            updateLoadBtnState();
+            const og = saveBtn.innerHTML; saveBtn.innerHTML = '✅ Saved!'; setTimeout(() => saveBtn.innerHTML = og, 2000);
+        }
+        function loadGrid() {
+            const dataStr = localStorage.getItem('savedSudokuGrid');
+            if (dataStr) {
+                try {
+                    const data = JSON.parse(dataStr); N = data.n; BR = data.br; BC = data.bc; board = data.b.map(r => [...r]);
+                    document.getElementById('sel-size').value = N;
+                    stopAuto();
+                    given = new Set();
+                    for (let i = 0; i < N; i++)for (let j = 0; j < N; j++)if (board[i][j] !== 0) given.add(i * N + j);
+                    logBox.innerHTML = '';
+                    if (mode === 'auto') initAuto(); else if (mode === 'interactive') initInteractive(); else initFreePlay();
+                    const og = loadBtn.innerHTML; loadBtn.innerHTML = '✅ Loaded!'; setTimeout(() => loadBtn.innerHTML = og, 2000);
+                } catch (e) { console.error("Failed to load"); }
+            }
+        }
+
+        // ==================== MODE SWITCH ====================
+        function switchMode(m) {
+            mode = m;
+            document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+            const isAuto = m === 'auto'; const isInt = m === 'interactive'; const isFree = m === 'free';
+
+            document.getElementById('btn-play').classList.toggle('hidden', !isAuto);
+            document.getElementById('btn-step-auto').classList.toggle('hidden', !isAuto);
+            document.getElementById('speed-wrap').classList.toggle('hidden', !isAuto);
+
+            numpadEl.classList.toggle('hidden', isAuto);
+            autoStatusEl.classList.toggle('hidden', !isAuto);
+            msgBoxEl.classList.toggle('hidden', isAuto);
+
+            document.getElementById('row-trying').classList.toggle('hidden', !isAuto);
+            document.getElementById('row-wrong').classList.toggle('hidden', isAuto);
+            document.getElementById('row-hints').classList.toggle('hidden', isAuto);
+            document.getElementById('leg-deadend').classList.toggle('hidden', isAuto);
+
+            document.getElementById('l-fwd').textContent = isFree ? 'Placements' : 'Forward Moves';
+            document.getElementById('l-bt').textContent = isFree ? 'Erased' : 'Backtracks';
+
+            setupBoard();
+        }
+        function resetBoard() { setupBoard(); }
+
+        // ==================== INIT ====================
+        function setupBoard() {
+            stopAuto();
+            const szVal = document.getElementById('sel-size').value; const sz = parseInt(szVal);
+            const p = PUZZLES[sz]; N = sz; BR = p.br; BC = p.bc; board = p.board.map(r => [...r]);
+            given = new Set();
+            for (let i = 0; i < N; i++)for (let j = 0; j < N; j++)if (board[i][j] !== 0) given.add(i * N + j);
+            logBox.innerHTML = '';
+            if (mode === 'auto') initAuto(); else if (mode === 'interactive') initInteractive(); else initFreePlay();
+        }
+
+        // ==================== AUTO MODE ====================
+        function initAuto() {
+            autoSteps = []; autoIdx = 0; autoFwd = 0; autoBt = 0;
+            const sim = board.map(r => [...r]); precompute(sim);
+            buildGrid(); updateAutoStats();
+            autoStatusEl.innerHTML = '<span class="status-badge idle">Ready — Press Play or Step</span>';
+        }
+        function precompute(b) {
+            (function solve() {
+                let r = -1, c = -1;
+                for (let i = 0; i < N && r === -1; i++)for (let j = 0; j < N; j++)if (b[i][j] === 0) { r = i; c = j; break; }
+                if (r === -1) return true;
+                for (let n = 1; n <= N; n++) { if (isSafe(b, r, c, n)) { b[r][c] = n; autoSteps.push({ t: 'f', r, c, n }); if (solve()) return true; autoSteps.push({ t: 'b', r, c, n }); b[r][c] = 0; } }
+                return false;
+            })();
+        }
+        function getDelay() { return 1200 - (parseInt(speedSlider.value) - 1) * 125; }
+        function autoPlay() {
+            if (playing) { stopAuto(); return; }
+            if (autoIdx >= autoSteps.length) return;
+            playing = true; document.getElementById('btn-play').textContent = '⏸ Pause';
+            (function tick() { if (!playing) return; const more = execAutoStep(); if (more) timer = setTimeout(tick, getDelay()); })();
+        }
+        function stopAuto() { playing = false; document.getElementById('btn-play').textContent = '▶ Play'; if (timer) { clearTimeout(timer); timer = null; } }
+        function autoStep() { stopAuto(); execAutoStep(); }
+        function execAutoStep() {
+            if (autoIdx >= autoSteps.length) {
+                stopAuto(); clearHighlights();
+                for (let r = 0; r < N; r++)for (let c = 0; c < N; c++)if (!given.has(r * N + c)) document.getElementById(`c-${r}-${c}`).classList.add('solved');
+                autoStatusEl.innerHTML = '<span class="status-badge solved">🎉 Puzzle Solved!</span>';
+                addLog('✅ Puzzle solved!', 'lf'); return false;
+            }
+            clearHighlights(); const s = autoSteps[autoIdx]; const cell = document.getElementById(`c-${s.r}-${s.c}`);
+            if (s.t === 'f') {
+                board[s.r][s.c] = s.n; cell.textContent = s.n; cell.classList.add('placed'); autoFwd++;
+                autoStatusEl.innerHTML = `<span class="status-badge forward">Placing ${s.n} at (${s.r}, ${s.c})</span>`;
+                addLog(`→ Try ${s.n} at (${s.r},${s.c})`, 'lf');
+            } else {
+                cell.classList.add('backtrack');
+                autoStatusEl.innerHTML = `<span class="status-badge backtrack">Backtrack! Erasing ${s.n} at (${s.r}, ${s.c})</span>`;
+                addLog(`✖ Backtrack: erase ${s.n} at (${s.r},${s.c})`, 'lb'); autoBt++;
+                setTimeout(() => {
+                    if (!board[s.r]) return; board[s.r][s.c] = 0; cell.textContent = ''; cell.classList.remove('backtrack');
+                }, getDelay() * 0.7);
+            }
+            autoIdx++; updateAutoStats(s); return true;
+        }
+        function updateAutoStats(s) { document.getElementById('s-cell').textContent = s ? `(${s.r}, ${s.c})` : '—'; document.getElementById('s-num').textContent = s ? s.n : '—'; document.getElementById('s-steps').textContent = autoIdx; document.getElementById('s-fwd').textContent = autoFwd; document.getElementById('s-bt').textContent = autoBt; }
+
+        // ==================== INTERACTIVE MODE ====================
+        function initInteractive() {
+            moveStack = []; curR = -1; curC = -1; iSolved = false; iStats = { moves: 0, correct: 0, wrong: 0, hints: 0, bt: 0 };
+            buildGrid(); buildNumpad(); setMsg('Select a number for each highlighted cell. <b>Press H</b> for a hint anytime!');
+            advanceNext();
+        }
+        function buildNumpad() {
+            numpadEl.innerHTML = '';
+            for (let n = 1; n <= N; n++) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => (mode === 'free' ? handleFreeInput(n) : handleInput(n)); numpadEl.appendChild(b); }
+            if (mode === 'free') { const e = document.createElement('button'); e.className = 'empty-btn'; e.textContent = '✖'; e.onclick = () => handleFreeInput(0); numpadEl.appendChild(e); }
+            const h = document.createElement('button'); h.className = 'hint-btn'; h.textContent = '💡 Show Hint (H)'; h.onclick = () => (mode === 'free' ? handleFreeHint() : handleHint()); numpadEl.appendChild(h);
+        }
+        function setMsg(html, cls) { msgEl.className = 'mc ' + (cls || ''); msgEl.innerHTML = html; }
+        function updateIStats() { document.getElementById('s-cell').textContent = curR !== -1 ? `(${curR}, ${curC})` : '—'; document.getElementById('s-steps').textContent = iStats.moves; document.getElementById('s-fwd').textContent = iStats.correct; document.getElementById('s-bt').textContent = iStats.bt; document.getElementById('s-wrong').textContent = iStats.wrong; document.getElementById('s-hints').textContent = iStats.hints; }
+        function advanceNext() {
+            let next = null; for (let i = 0; i < N && !next; i++)for (let j = 0; j < N; j++)if (board[i][j] === 0) { next = [i, j]; break; }
+            if (!next) {
+                curR = -1; curC = -1; iSolved = true; clearHighlights();
+                for (let r = 0; r < N; r++)for (let c = 0; c < N; c++)if (!given.has(r * N + c)) document.getElementById(`c-${r}-${c}`).classList.add('solved');
+                setMsg('🎉 <b>PUZZLE SOLVED!</b><br>You successfully walked through DFS!', 'yellow'); addLog('✅ Puzzle solved!', 'lf'); updateIStats(); return;
+            }
+            curR = next[0]; curC = next[1]; const correct = findCorrect(board, curR, curC);
+            if (correct === -1) { triggerBacktrack(); return; }
+            clearHighlights(); const el = document.getElementById(`c-${curR}-${curC}`); el.classList.add('current'); el.textContent = '?';
+            const valids = []; for (let n = 1; n <= N; n++)if (isSafe(board, curR, curC, n)) valids.push(n);
+            setMsg(`Cell <b>(${curR}, ${curC})</b> — Valid options: <b>${valids.join(', ')}</b><br>Pick a number!`); updateIStats();
+        }
+        function triggerBacktrack() {
+            if (!moveStack.length) { setMsg('No solution exists.', 'red'); return; }
+            const last = moveStack.pop(); iStats.bt++; const el = document.getElementById(`c-${last.r}-${last.c}`); el.classList.add('backtrack-hl');
+            setMsg(`🛑 <b>DEAD END at (${curR}, ${curC})!</b><br>No number works here.<br><br><b>BACKTRACKING:</b> Erasing <b>${last.n}</b> from <b>(${last.r}, ${last.c})</b>...`, 'red');
+            addLog(`✖ BACKTRACK: Dead end at (${curR},${curC}). Erasing ${last.n} from (${last.r},${last.c})`, 'lb');
+            setTimeout(() => {
+                board[last.r][last.c] = 0; el.textContent = ''; el.classList.remove('backtrack-hl'); let nextC = -1;
+                for (let n = last.n + 1; n <= N; n++) {
+                    if (isSafe(board, last.r, last.c, n)) { board[last.r][last.c] = n; const cp = board.map(x => [...x]); if (canSolve(cp)) { nextC = n; board[last.r][last.c] = 0; break; } board[last.r][last.c] = 0; }
+                }
+                if (nextC !== -1) {
+                    curR = last.r; curC = last.c; clearHighlights(); document.getElementById(`c-${curR}-${curC}`).classList.add('current'); document.getElementById(`c-${curR}-${curC}`).textContent = '?';
+                    setMsg(`Backtracked to <b>(${last.r}, ${last.c})</b>.<br><b>${last.n}</b> led to a dead end.<br><br>💡 <b>GUIDANCE:</b> Try <b>${nextC}</b> instead!`, 'orange');
+                    addLog(`↩ Back at (${last.r},${last.c}). Try ${nextC} instead.`, 'lw');
+                } else {
+                    curR = last.r; curC = last.c; setMsg(`Still stuck. Backtracking further...`, 'red'); setTimeout(() => triggerBacktrack(), 1500);
+                }
+                updateIStats();
+            }, 2000);
+        }
+        function handleInput(num) {
+            if (iSolved || curR === -1) return;
+            iStats.moves++;
+            if (!isSafe(board, curR, curC, num)) {
+                iStats.wrong++; const reason = getConflict(board, curR, curC, num); const el = document.getElementById(`c-${curR}-${curC}`); el.classList.add('wrong');
+                setMsg(`❌ <b>CONFLICT!</b><br>${reason}<br><br>Cannot place <b>${num}</b> here. Try again!`, 'red'); addLog(`✖ Conflict: ${num} at (${curR},${curC})`, 'lb');
+                setTimeout(() => { el.classList.remove('wrong'); el.classList.add('current'); }, 500); updateIStats(); return;
+            }
+            board[curR][curC] = num; const testB = board.map(r => [...r]);
+            if (canSolve(testB)) {
+                iStats.correct++; const el = document.getElementById(`c-${curR}-${curC}`); el.textContent = num; el.classList.remove('current'); el.classList.add('correct'); moveStack.push({ r: curR, c: curC, n: num });
+                setMsg(`✅ <b>CORRECT!</b> Placed <b>${num}</b> at <b>(${curR},${curC})</b>. Moving forward!`, 'green'); addLog(`→ Placed ${num} at (${curR},${curC})`, 'lf');
+                updateIStats(); setTimeout(() => advanceNext(), 600);
+            } else {
+                board[curR][curC] = 0; iStats.wrong++; const correct = findCorrect(board, curR, curC); const el = document.getElementById(`c-${curR}-${curC}`); el.classList.add('deadend');
+                setMsg(`⚠️ <b>WATCH OUT!</b><br><b>${num}</b> is valid but leads to a <b>DEAD END</b> later!<br><br>💡 <b>GUIDANCE:</b> The correct number is <b>${correct}</b>.`, 'orange');
+                addLog(`⚠ ${num} at (${curR},${curC}) leads to dead end. Correct: ${correct}`, 'lw');
+                setTimeout(() => { el.classList.remove('deadend'); el.classList.add('current'); el.textContent = '?'; }, 1200); updateIStats();
+            }
+        }
+        function handleHint() {
+            if (iSolved || curR === -1) return; iStats.hints++; const cn = findCorrect(board, curR, curC);
+            if (cn !== -1) { setMsg(`💡 <b>HINT:</b> The correct number is <b>${cn}</b>.`); addLog(`💡 Hint: ${cn} at (${curR},${curC})`, 'lh'); } updateIStats();
+        }
+
+        // ==================== FREE PLAY MODE ====================
+        function initFreePlay() {
+            curR = -1; curC = -1; iSolved = false;
+            iStats = { moves: 0, correct: 0, wrong: 0, hints: 0, bt: 0 };
+
+            // Calculate true solution for hints
+            const temp = board.map(r => [...r]);
+            if (canSolve(temp)) solutionBoard = temp;
+            else solutionBoard = null;
+
+            buildGrid(); buildNumpad();
+            setMsg('<b>Free Play Mode!</b><br>Click any empty cell to place a number. You have full freedom. Press H for hints.', 'blue');
+            updateIStats();
+        }
+
+        function handleFreeClick(r, c) {
+            if (iSolved) return;
+            curR = r; curC = c;
+            clearHighlights();
+            const el = document.getElementById(`c-${r}-${c}`);
+            el.classList.add('current');
+            setMsg(`Selected <b>(${r}, ${c})</b>. Pick a number!`, 'blue');
+            updateIStats();
+        }
+
+        function checkDeadEnds() {
+            let isFull = true;
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++)if (board[r][c] === 0) isFull = false;
+
+            if (isFull) {
+                let valid = true;
+                for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) {
+                    const temp = board[r][c]; board[r][c] = 0;
+                    if (!isSafe(board, r, c, temp)) valid = false;
+                    board[r][c] = temp;
+                }
+                if (valid) {
+                    iSolved = true; clearHighlights();
+                    for (let r = 0; r < N; r++)for (let c = 0; c < N; c++)if (!given.has(r * N + c)) document.getElementById(`c-${r}-${c}`).classList.add('solved');
+                    setMsg('🎉 <b>YOU WON!</b><br>You solved the puzzle freely without training wheels!', 'yellow');
+                    addLog('✅ Free Play puzzle solved!', 'lf');
+                } else {
+                    setMsg('❌ <b>Board is full but there are conflicts!</b><br>Use hints to find your errors.', 'red');
+                    addLog('✖ Puzzle full but invalid.', 'lb');
+                }
+                return;
+            }
+
+            let deadCell = null;
+            for (let r = 0; r < N && !deadCell; r++) {
+                for (let c = 0; c < N && !deadCell; c++) {
+                    if (board[r][c] === 0) {
+                        let canPlaceAny = false;
+                        for (let n = 1; n <= N; n++) if (isSafe(board, r, c, n)) { canPlaceAny = true; break; }
+                        if (!canPlaceAny) deadCell = { r, c };
+                    }
+                }
+            }
+
+            if (deadCell) {
+                setMsg(`🚨 <b>DEAD END REACHED!</b><br>Cell <b>(${deadCell.r}, ${deadCell.c})</b> cannot take ANY number because of a previous wrong move.<br><br>💡 Press <b>Hint (H)</b> to see where you messed up!`, 'red');
+                addLog(`✖ Dead end detected! Cell (${deadCell.r},${deadCell.c}) is empty but totally blocked.`, 'lb');
+                document.getElementById(`c-${deadCell.r}-${deadCell.c}`).classList.add('deadend');
+            }
+        }
+
+        function handleFreeInput(num) {
+            if (iSolved || curR === -1) return;
+
+            if (num === 0) {
+                board[curR][curC] = 0;
+                document.getElementById(`c-${curR}-${curC}`).textContent = '';
+                iStats.bt++; // Treat erasing as a track back
+                setMsg(`Erased cell <b>(${curR}, ${curC})</b>.`, 'blue');
+                updateIStats();
+                checkDeadEnds();
+                return;
+            }
+
+            iStats.moves++;
+
+            if (!isSafe(board, curR, curC, num)) {
+                iStats.wrong++; const reason = getConflict(board, curR, curC, num);
+                const el = document.getElementById(`c-${curR}-${curC}`); el.classList.add('wrong');
+                setMsg(`❌ <b>IMMEDIATE CONFLICT!</b><br>${reason}<br>You cannot place <b>${num}</b> here.`, 'red');
+                addLog(`✖ Conflict: ${num} at (${curR},${curC})`, 'lb');
+                setTimeout(() => {
+                    el.classList.remove('wrong');
+                    if (curR == parseInt(el.id.split('-')[1]) && curC == parseInt(el.id.split('-')[2])) el.classList.add('current');
+                }, 500);
+                updateIStats(); return;
+            }
+
+            board[curR][curC] = num;
+            iStats.correct++;
+            const el = document.getElementById(`c-${curR}-${curC}`);
+            el.textContent = num;
+
+            setMsg(`Placed <b>${num}</b> at <b>(${curR}, ${curC})</b>.`);
+            addLog(`→ Placed ${num} at (${curR},${curC})`);
+
+            updateIStats();
+            checkDeadEnds();
+        }
+
+        function handleFreeHint() {
+            if (iSolved || !solutionBoard) return;
+            iStats.hints++;
+
+            let wrongFound = null;
+            for (let r = 0; r < N && !wrongFound; r++) {
+                for (let c = 0; c < N && !wrongFound; c++) {
+                    if (board[r][c] !== 0 && !given.has(r * N + c)) {
+                        if (board[r][c] !== solutionBoard[r][c]) wrongFound = { r, c, correct: solutionBoard[r][c] };
+                    }
+                }
+            }
+
+            if (wrongFound) {
+                const el = document.getElementById(`c-${wrongFound.r}-${wrongFound.c}`);
+                el.classList.add('backtrack-hl');
+                setMsg(`💡 <b>HINT:</b> You went wrong here! The number at <b>(${wrongFound.r}, ${wrongFound.c})</b> is incorrect.`, 'orange');
+                addLog(`💡 Hint: The number at (${wrongFound.r}, ${wrongFound.c}) is wrong.`, 'lh');
+                setTimeout(() => el.classList.remove('backtrack-hl'), 2000);
+            } else if (curR !== -1 && board[curR][curC] === 0) {
+                const correct = solutionBoard[curR][curC];
+                setMsg(`💡 <b>HINT:</b> The correct number for your selected cell is <b>${correct}</b>.`, 'blue');
+                addLog(`💡 Hint: Correct number for (${curR}, ${curC}) is ${correct}.`, 'lh');
+            } else {
+                setMsg(`💡 <b>HINT:</b> You're doing great! All numbers placed so far are correct. Select an empty cell to get a hint for it.`, 'green');
+            }
+            updateIStats();
+        }
+
+        // Keyboard
+        document.addEventListener('keydown', e => {
+            if (mode === 'interactive') {
+                const n = parseInt(e.key); if (n >= 1 && n <= N) handleInput(n);
+                if (e.key === 'h' || e.key === 'H') handleHint();
+            } else if (mode === 'free') {
+                const n = parseInt(e.key);
+                if (n >= 1 && n <= N) handleFreeInput(n);
+                else if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') handleFreeInput(0);
+                if (e.key === 'h' || e.key === 'H') handleFreeHint();
+            }
+        });
+
+        document.getElementById('sel-size').addEventListener('change', setupBoard);
+
+        // Wait for DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            const selOptions = Object.keys(PUZZLES).map(k => `<option value="${k}" ${k === '9' ? 'selected' : ''}>${k}×${k}</option>`).join('');
+            document.getElementById('sel-size').innerHTML = selOptions;
+
+            updateLoadBtnState();
+            setupBoard();
+        });
+    </script>
+</body>
+
+</html>
